@@ -117,7 +117,7 @@ int main(void)
   while (1)
   {
     /* USER CODE END WHILE */
-	  printf("SD card write started it must have written to it\r\n");
+	  printf("Testing uart logging at channel 2\r\n");
 	  HAL_Delay(2000);
     /* USER CODE BEGIN 3 */
   }
