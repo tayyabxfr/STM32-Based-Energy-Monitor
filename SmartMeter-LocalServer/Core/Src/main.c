@@ -17,13 +17,13 @@
   */
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
-#include <stdio.h>
 #include "main.h"
 #include "fatfs.h"
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-
+#include "pzem.h"
+#include "Storage.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -33,8 +33,6 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
-FATFS fs;
-FIL fil;
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -45,6 +43,7 @@ FIL fil;
 /* Private variables ---------------------------------------------------------*/
 SPI_HandleTypeDef hspi1;
 
+UART_HandleTypeDef huart1;
 UART_HandleTypeDef huart2;
 
 /* USER CODE BEGIN PV */
@@ -56,8 +55,9 @@ void SystemClock_Config(void);
 static void MX_GPIO_Init(void);
 static void MX_SPI1_Init(void);
 static void MX_USART2_UART_Init(void);
+static void MX_USART1_UART_Init(void);
 /* USER CODE BEGIN PFP */
-int _io_putchar(int ch)
+int __io_putchar(int ch)
 {
 	HAL_UART_Transmit(&huart2,(uint8_t *)&ch,1,HAL_MAX_DELAY);
   return ch;
@@ -101,15 +101,12 @@ int main(void)
   MX_SPI1_Init();
   MX_FATFS_Init();
   MX_USART2_UART_Init();
+  MX_USART1_UART_Init();
   /* USER CODE BEGIN 2 */
-  printf("SD card write started it must have written to it\r\n");
   HAL_Delay(500);
-//  f_mount(&fs, "", 0);
-//  f_open(&fil, "write.txt", FA_OPEN_ALWAYS | FA_WRITE | FA_READ);
-//  f_lseek(&fil, fil.fsize);
-//  f_puts("Hello from Nizar\n", &fil);
-//  f_close(&fil);
-
+  storage_init();
+  HAL_Delay(10);
+  pzem_init(&huart1, PZEM_DEFAULT_ADDR);
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -117,9 +114,27 @@ int main(void)
   while (1)
   {
     /* USER CODE END WHILE */
-	  printf("Testing uart logging at channel 2\r\n");
-	  HAL_Delay(2000);
+
     /* USER CODE BEGIN 3 */
+	    if (pzem_update())
+	    {
+	        char line[64];
+	        snprintf(line, sizeof(line), "%.1f,%.3f,%.1f,%.3f,%.1f,%.2f",
+	                  pzem_get_voltage(),
+	                  pzem_get_current(),
+	                  pzem_get_power(),
+	                  pzem_get_energy(),
+	                  pzem_get_frequency(),
+	                  pzem_get_pf());
+
+	        storage_write_data(line);
+	    }
+	    else
+	    {
+	        printf("PZEM read failed\r\n");
+	    }
+
+	    HAL_Delay(3000);
   }
   /* USER CODE END 3 */
 }
@@ -195,6 +210,39 @@ static void MX_SPI1_Init(void)
   /* USER CODE BEGIN SPI1_Init 2 */
 
   /* USER CODE END SPI1_Init 2 */
+
+}
+
+/**
+  * @brief USART1 Initialization Function
+  * @param None
+  * @retval None
+  */
+static void MX_USART1_UART_Init(void)
+{
+
+  /* USER CODE BEGIN USART1_Init 0 */
+
+  /* USER CODE END USART1_Init 0 */
+
+  /* USER CODE BEGIN USART1_Init 1 */
+
+  /* USER CODE END USART1_Init 1 */
+  huart1.Instance = USART1;
+  huart1.Init.BaudRate = 9600;
+  huart1.Init.WordLength = UART_WORDLENGTH_8B;
+  huart1.Init.StopBits = UART_STOPBITS_1;
+  huart1.Init.Parity = UART_PARITY_NONE;
+  huart1.Init.Mode = UART_MODE_TX_RX;
+  huart1.Init.HwFlowCtl = UART_HWCONTROL_NONE;
+  huart1.Init.OverSampling = UART_OVERSAMPLING_16;
+  if (HAL_UART_Init(&huart1) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  /* USER CODE BEGIN USART1_Init 2 */
+
+  /* USER CODE END USART1_Init 2 */
 
 }
 

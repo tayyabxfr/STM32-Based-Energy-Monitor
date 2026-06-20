@@ -6,7 +6,7 @@
 
 #include "diskio.h"
 #include "fatfs_sd.h"
-
+#include  "stdio.h"
 uint16_t Timer1, Timer2;					/* 1ms Timer Counter */
 
 static volatile DSTATUS Stat = STA_NOINIT;	/* Disk Status */
@@ -247,7 +247,6 @@ static BYTE SD_SendCmd(BYTE cmd, uint32_t arg)
 DSTATUS SD_disk_initialize(BYTE drv)
 {
 	uint8_t n, type, ocr[4];
-
 	/* single drive, drv should be 0 */
 	if(drv) return STA_NOINIT;
 
